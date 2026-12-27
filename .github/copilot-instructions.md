@@ -4,3 +4,5 @@
 - Each generator function must return `problems`, a list of LaTeX equation strings.
 - Layout: Use `\usepackage{multicol}` for 2- or 3-column high-density pages. No decorative borders.
 - Do NOT include or generate an Answer Key section.
+- Never let a single file exceed 200 lines.
+- Delete unused code instead of commenting it out or leaving fallbacks
