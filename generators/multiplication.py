@@ -10,8 +10,7 @@ def generate_multiplication_problems(count: int = 21) -> list[tuple[int, str, in
 
     problems: list[tuple[int, str, int]] = []
     for _ in range(count):
-        first = random.randint(0, 12)
-        second = random.randint(0, 12)
+        first, second = sorted((random.randint(0, 12), random.randint(0, 12)), reverse=True)
         problems.append((first, "×", second))
 
     return problems

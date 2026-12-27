@@ -9,7 +9,7 @@ from generators.addition import generate_addition_problems
 from generators.subtraction import generate_subtraction_problems
 from generators.multiplication import generate_multiplication_problems
 from generators.division import generate_division_problems
-from main import build_worksheet_latex, format_problem_item
+from main import build_worksheet_latex, format_problem_item, parse_page_counts
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -52,6 +52,7 @@ class GeneratorTests(unittest.TestCase):
             self.assertLessEqual(first, 12)
             self.assertGreaterEqual(second, 0)
             self.assertLessEqual(second, 12)
+            self.assertGreaterEqual(first, second)
 
     def test_division_generator(self):
         problems = generate_division_problems(21)
@@ -66,6 +67,15 @@ class GeneratorTests(unittest.TestCase):
 
 
 class WorksheetTemplateTests(unittest.TestCase):
+    def test_alias_page_count_prompt_format(self):
+        counts = parse_page_counts("add=2, sub=1, mul=3, div=4")
+        self.assertEqual(counts, {
+            "addition": 2,
+            "subtraction": 1,
+            "multiplication": 3,
+            "division": 4,
+        })
+
     def test_question_number_is_adjacent_to_equation(self):
         item = format_problem_item(1, (245, "+", 123))
         self.assertIn(r"\makebox[\linewidth][c]{\textbf{1.}\quad ${\begin{array}{r}", item)
@@ -75,11 +85,39 @@ class WorksheetTemplateTests(unittest.TestCase):
         self.assertIn(r"\usepackage[scaled=0.95]{helvet}", latex)
         self.assertIn(r"\begin{tabularx}{\textwidth}{@{}XXX@{}}", latex)
         self.assertEqual(latex.count(r"\begin{tabularx}"), 4)
-        self.assertEqual(latex.count(r"Score: \rule{0.45in}{0.4pt} / 21"), 4)
+        self.assertEqual(latex.count(r"Score: \rule{0.45in}{0.4pt} / 24"), 4)
+        self.assertIn(r"\noindent\hfill\thepage", latex)
         self.assertIn("Addition Practice", latex)
         self.assertIn("Subtraction Practice", latex)
         self.assertIn("Multiplication Practice", latex)
         self.assertIn("Division Practice", latex)
+
+    def test_score_total_covers_all_pages_for_each_operation(self):
+        latex = build_worksheet_latex(
+            {"addition": 2, "subtraction": 3, "multiplication": 1, "division": 0}
+        )
+        self.assertIn(r"Score: \rule{0.45in}{0.4pt} / 51", latex)
+        self.assertIn(r"Score: \rule{0.45in}{0.4pt} / 78", latex)
+        self.assertEqual(latex.count(r"Score: \rule{0.45in}{0.4pt} / 24"), 1)
+
+    def test_continuation_page_has_continuing_numbers(self):
+        latex = build_worksheet_latex(
+            {"addition": 2, "subtraction": 0, "multiplication": 0, "division": 0}
+        )
+        self.assertEqual(latex.count(r"\begin{tabularx}"), 2)
+        self.assertIn(r"\textbf{25.}", latex)
+
+    def test_numbering_resets_for_each_operation(self):
+        latex = build_worksheet_latex(
+            {"addition": 2, "subtraction": 1, "multiplication": 0, "division": 0}
+        )
+        addition_continuation = r"\textbf{25.}"
+        subtraction_first = r"\textbf{1.}"
+        self.assertIn(addition_continuation, latex)
+        self.assertIn(subtraction_first, latex)
+        subtraction_start = latex.find("Subtraction Practice")
+        self.assertGreater(subtraction_start, latex.find(addition_continuation))
+        self.assertIn(r"\textbf{1.}", latex[subtraction_start:])
 
 
 class MainIntegrationTests(unittest.TestCase):
