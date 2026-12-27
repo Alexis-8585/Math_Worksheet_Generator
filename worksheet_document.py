@@ -153,7 +153,8 @@ def build_worksheet_latex(
                 + format_problem_grid(problems, starting_problem_number)
                 + "\n\\end{tabularx}\n"
                 + "\\vfill\n"
-                + r"\noindent\hfill Page \thepage\ of \pageref{LastPage}"
+                + r"{\color[gray]{0.65}\footnotesize\noindent\hfill Page "
+                + r"\thepage\ of \pageref{LastPage}}"
             )
             pages.append(page_text)
             starting_problem_number += problem_count
@@ -165,6 +166,7 @@ def build_worksheet_latex(
         "\\usepackage[margin=0.55in]{geometry}\n"
         "\\usepackage{amsmath}\n"
         "\\usepackage{array}\n"
+        "\\usepackage{color}\n"
         "\\usepackage{tabularx}\n"
         "\\usepackage[scaled=0.95]{helvet}\n"
         "\\renewcommand{\\familydefault}{\\sfdefault}\n"
@@ -172,7 +174,7 @@ def build_worksheet_latex(
         "\\pagestyle{empty}\n"
         "\\setlength{\\parindent}{0pt}\n"
         "\\makeatletter\n"
-        "\\AtEndDocument{\\clearpage\\immediate\\write\\@auxout{"
+        "\\AtEndDocument{\\immediate\\write\\@auxout{"
         "\\string\\newlabel{LastPage}{{}{\\thepage}}}}\n"
         "\\makeatother\n"
         "\\begin{document}\n"

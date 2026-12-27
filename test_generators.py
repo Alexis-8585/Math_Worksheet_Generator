@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,7 +10,12 @@ from generators.addition import generate_addition_problems
 from generators.subtraction import generate_subtraction_problems
 from generators.multiplication import generate_multiplication_problems
 from generators.division import generate_division_problems
-from main import build_worksheet_latex, format_problem_item, parse_page_counts
+from main import (
+    build_worksheet_latex,
+    compile_worksheet,
+    format_problem_item,
+    parse_page_counts,
+)
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -86,7 +92,11 @@ class WorksheetTemplateTests(unittest.TestCase):
         self.assertIn(r"\begin{tabularx}{\textwidth}{@{}XXX@{}}", latex)
         self.assertEqual(latex.count(r"\begin{tabularx}"), 4)
         self.assertEqual(latex.count(r"Score: \rule{0.45in}{0.4pt} / 24"), 4)
-        self.assertIn(r"\noindent\hfill Page \thepage\ of \pageref{LastPage}", latex)
+        self.assertIn(
+            r"{\color[gray]{0.65}\footnotesize\noindent\hfill Page "
+            r"\thepage\ of \pageref{LastPage}}",
+            latex,
+        )
         self.assertIn(r"\pagestyle{empty}", latex)
         self.assertIn("Addition Practice", latex)
         self.assertIn("Subtraction Practice", latex)
@@ -122,6 +132,21 @@ class WorksheetTemplateTests(unittest.TestCase):
 
 
 class MainIntegrationTests(unittest.TestCase):
+    def test_total_page_count_matches_six_page_pdf(self):
+        page_counts = {
+            "addition": 3,
+            "subtraction": 1,
+            "multiplication": 1,
+            "division": 1,
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tex_path = Path(temp_dir) / "worksheet.tex"
+            pdf_path = compile_worksheet(tex_path, page_counts)
+            self.assertTrue(pdf_path.is_file())
+            aux_content = tex_path.with_suffix(".aux").read_text(encoding="utf-8")
+
+        self.assertIn(r"\newlabel{LastPage}{{}{6}}", aux_content)
+
     def test_main_runs_and_creates_pdf(self):
         tex_path = PROJECT_DIR / "worksheet.tex"
         pdf_path = PROJECT_DIR / "worksheet.pdf"
